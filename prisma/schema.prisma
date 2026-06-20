@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Persona {
+  id               String          @id @default(cuid())
+  name             String          @unique
+  description      String
+  toneRules        String
+  signaturePhrases String // JSON string array
+  bestFor          String
+  switchTo         String // name of persona to switch to when stuck
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  variants         ScriptVariant[]
+}
+
+model BuyerArchetype {
+  id                 String          @id @default(cuid())
+  name               String          @unique
+  traits             String
+  buyingTrigger      String
+  recommendedPersona String // persona name
+  objectionStyle     String
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  variants           ScriptVariant[]
+}
+
+model Script {
+  id         String          @id @default(cuid())
+  name       String          @unique
+  body       String
+  scriptType String // discovery|closing|followup
+  offer      String?
+  stage      String // open|discovery|pitch|close
+  complexity String // low|med|high
+  active     Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  variants   ScriptVariant[]
+}
+
+model ScriptVariant {
+  id               String         @id @default(cuid())
+  baseScriptId     String
+  baseScript       Script         @relation(fields: [baseScriptId], references: [id])
+  personaId        String
+  persona          Persona        @relation(fields: [personaId], references: [id])
+  buyerArchetypeId String
+  buyerArchetype   BuyerArchetype @relation(fields: [buyerArchetypeId], references: [id])
+  generatedScript  String // full call plan text/markdown
+  personaNotes     String?
+  buyerNotes       String?
+  objections       String // JSON string: [{objection,response,nextQuestion}]
+  cta              String?
+  outcome          String?
+  createdBy        String?
+  createdAt        DateTime       @default(now())
+  reviews          SalesReview[]
+
+  @@index([personaId])
+  @@index([buyerArchetypeId])
+}
+
+model KnowledgeChunk {
+  id        String   @id @default(cuid())
+  source    String
+  section   String?
+  content   String
+  topic     String?
+  persona   Int?
+  tags      String? // JSON string array
+  createdAt DateTime @default(now())
+
+  @@index([topic])
+}
+
+model SalesReview {
+  id              String         @id @default(cuid())
+  scriptVariantId String?
+  scriptVariant   ScriptVariant? @relation(fields: [scriptVariantId], references: [id])
+  transcriptText  String
+  scoreOpening    Int
+  scoreAgenda     Int
+  scoreDiscovery  Int
+  scorePitch      Int
+  scoreObjections Int
+  scoreClose      Int
+  totalScore      Int
+  strengths       String // JSON string array
+  improvements    String // JSON string array
+  coachPersona    String?
+  createdAt       DateTime       @default(now())
+}
